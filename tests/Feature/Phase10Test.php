@@ -42,7 +42,7 @@ class Phase10Test extends TestCase
 
     public function test_guests_are_sent_to_login_and_api_guests_get_401(): void
     {
-        foreach (['/dashboard', '/sales', '/reports', '/accounting/accounts', '/expenses'] as $uri) {
+        foreach (['/dashboard', '/sales', '/reports', '/accounting', '/expenses'] as $uri) {
             $this->get($uri)->assertRedirect('/login');
         }
         $this->getJson('/api/v1/reports')->assertUnauthorized();
@@ -68,7 +68,7 @@ class Phase10Test extends TestCase
 
         $this->actingAs($cashier, 'sanctum')->getJson('/api/v1/reports')->assertForbidden();
 
-        $this->actingAs($owner, 'sanctum')->getJson('/api/v1/reports')->assertOk()->assertJsonCount(10, 'data');
+        $this->actingAs($owner, 'sanctum')->getJson('/api/v1/reports')->assertOk()->assertJsonCount(11, 'data');
         $this->actingAs($owner, 'sanctum')->getJson('/api/v1/reports/sales_daily?from=2026-11-01&to=2026-11-30')
             ->assertOk()->assertJsonStructure(['data' => ['title', 'columns', 'rows', 'totals']]);
         $this->actingAs($owner, 'sanctum')->getJson('/api/v1/reports/nope')->assertNotFound();

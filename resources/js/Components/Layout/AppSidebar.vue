@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
-import AppIcon from '../Common/AppIcon.vue';
+import BrandMark from '../Common/BrandMark.vue';
 import { usePermissions } from '../../Composables/usePermissions';
 import { useUiStore } from '../../Stores/ui';
 import { visibleNavigation } from './navigation';
@@ -16,8 +16,8 @@ const isActive = (href) => page.url === href || page.url.startsWith(`${href}/`) 
 <template>
     <aside class="sidebar" :class="{ open: ui.sidebarOpen }">
         <div class="sidebar-brand">
-            <span class="brand-mark"><AppIcon name="building" :size="18" /></span>
-            Professional POS
+            <BrandMark :size="38" />
+            <span class="brand-name">{{ page.props.brand?.name || 'Professional POS' }}</span>
         </div>
         <nav class="sidebar-nav">
             <template v-for="g in groups" :key="g.group">

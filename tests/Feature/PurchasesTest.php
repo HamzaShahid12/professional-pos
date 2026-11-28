@@ -301,8 +301,9 @@ class PurchasesTest extends TestCase
         $this->get('/purchases/'.$theirPurchase->id)->assertNotFound();
         $this->post('/purchases', $this->data([['product_id' => $theirProduct->id, 'quantity' => '1', 'unit_cost' => '1']]))->assertSessionHasErrors('items.0.product_id');
 
-        $cashier = $this->makeStaff($this->business, 'Cashier');
-        $keeper = $this->makeStaff($this->business, 'Storekeeper');
+        $main = $this->in(fn () => \App\Models\Branch::where('is_main', true)->first());
+        $cashier = $this->makeStaff($this->business, 'Cashier', [$main]);
+        $keeper = $this->makeStaff($this->business, 'Storekeeper', [$main]);
         $this->actingAs($cashier)->get('/purchases')->assertForbidden();
         $this->actingAs($keeper)->get('/purchases')->assertOk();
         $this->actingAs($keeper)->get('/purchases/create')->assertForbidden(); // storekeepers receive, they do not raise orders

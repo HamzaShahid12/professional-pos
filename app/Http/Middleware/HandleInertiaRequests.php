@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Branch;
+use App\Models\Business;
 use App\Models\Currency;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -12,6 +13,21 @@ class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
 
+    public const BRAND_COOKIE = 'pos_brand';
+
+    private function brand(Request $request, ?Business $business): ?array
+    {
+        if (! $business) {
+            $id = (int) $request->cookie(self::BRAND_COOKIE);
+            $business = $id ? Business::query()->where('is_active', true)->find($id) : null;
+            if (! $business && Business::query()->where('is_active', true)->count() === 1) {
+                $business = Business::query()->where('is_active', true)->first();
+            }
+        }
+
+        return $business ? ['name' => $business->name, 'logo_url' => $business->logo_url] : null;
+    }
+
     public function share(Request $request): array
     {
         $user = $request->user();
@@ -19,6 +35,9 @@ class HandleInertiaRequests extends Middleware
         $business = $user ? $tenant->business() : null;
 
         return array_merge(parent::share($request), [
+            // Name and logo shown on the sidebar and sign-in pages: the current business, or for a guest the business
+            // last used in this browser (or the only business on this installation).
+            'brand' => fn () => $this->brand($request, $business),
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

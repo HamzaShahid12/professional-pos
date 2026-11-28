@@ -11,6 +11,17 @@ use Database\Seeders\PermissionSeeder;
 
 trait CreatesTenants
 {
+    /**
+     * Web routes use AuthenticateSession, which remembers the signed-in user's password hash in the session. A test that
+     * switches to another user would be logged out (302 / 401) by the previous user's hash, so every switch starts a clean session.
+     */
+    public function actingAs(\Illuminate\Contracts\Auth\Authenticatable $user, $guard = null)
+    {
+        $this->flushSession();
+
+        return parent::actingAs($user, $guard);
+    }
+
     protected function seedPermissions(): void
     {
         $this->seed(PermissionSeeder::class);

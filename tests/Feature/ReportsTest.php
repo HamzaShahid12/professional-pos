@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Branch;
+use App\Models\Business;
 use App\Models\ExpenseCategory;
 use App\Models\Product;
 use App\Models\Tax;
 use App\Models\Unit;
+use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\Accounting\AccountingReportService;
 use App\Services\Accounting\ChartOfAccounts;
@@ -27,11 +29,11 @@ class ReportsTest extends TestCase
 {
     use CreatesTenants, RefreshDatabase;
 
-    private $business;
+    private Business $business;
 
-    private $owner;
+    private User $owner;
 
-    private $cashier;
+    private User $cashier;
 
     private Branch $main;
 
@@ -121,7 +123,7 @@ class ReportsTest extends TestCase
 
         $this->assertSame(3, $r['totals']['invoices']);
         $this->assertSame('600.0000', $r['totals']['net']);
-        $this->assertSame('360.0000', $r['totals']['profit']);
+        $this->assertSame('240.0000', $r['totals']['profit']); // net 600 minus cost 360
 
         // the same figures the books show
         $pl = $this->in(fn () => app(AccountingReportService::class)->incomeStatement('2026-11-01', '2026-11-30'));
@@ -199,6 +201,20 @@ class ReportsTest extends TestCase
         $this->assertSame(['invoices' => 2, 'net' => '400.0000', 'total' => '440.0000'], array_intersect_key($this->rowFor($who, 'cashier', 'Cashier'), array_flip(['invoices', 'total', 'net'])));
         $this->assertSame(1, $this->rowFor($who, 'cashier', $this->owner->name)['invoices']);
         $this->assertSame(3, $who['totals']['invoices']);
+    }
+
+    public function test_credit_sales_lists_only_invoices_left_on_account(): void
+    {
+        $b = $this->product('Beta', '40', '50', '10');
+        $c = $this->in(fn () => app(PartyService::class)->create('customer', ['name' => 'Credit Co', 'phone' => '0300', 'credit_limit' => '1000']));
+        $this->sell($b, '5', [['method' => 'cash', 'amount' => '220']]);                                          // fully paid: not listed
+        $this->sell($b, '5', [['method' => 'card', 'amount' => '100']], $this->cashier, ['customer_id' => $c->id]); // 220, 100 paid, 120 on credit
+
+        $r = $this->report('sales_credit');
+        $this->assertCount(1, $r['rows']);
+        $row = $r['rows'][0];
+        $this->assertSame(['Credit Co', '220.0000', '100.0000', '120.0000', '120.0000'], [$row['customer'], $row['total'], $row['paid'], $row['credit'], $row['balance_now']]);
+        $this->assertSame('120.0000', $r['totals']['credit']);
     }
 
     public function test_purchases_by_supplier(): void

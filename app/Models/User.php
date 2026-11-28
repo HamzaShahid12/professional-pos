@@ -8,7 +8,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -17,6 +16,9 @@ class User extends Authenticatable
     use HasApiTokens, HasRoles, Notifiable;
 
     protected string $guard_name = 'web';
+
+    /** New users are active in memory as well as in the database (the column default is only applied by MySQL). */
+    protected $attributes = ['is_active' => true];
 
     protected $fillable = [
         'name', 'email', 'password', 'phone', 'avatar_path', 'is_active',

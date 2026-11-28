@@ -11,7 +11,8 @@ class PartyRequest extends FormRequest
 {
     public function partyType(): string
     {
-        return str_starts_with((string) $this->route()?->getName(), 'suppliers.') ? 'supplier' : 'customer';
+        // Web routes are named suppliers.*, API routes api.v1.suppliers.*
+        return preg_match('/(^|\.)suppliers\./', (string) $this->route()?->getName()) ? 'supplier' : 'customer';
     }
 
     public function authorize(): bool

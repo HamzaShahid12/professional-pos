@@ -216,3 +216,11 @@ a.tile:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(27, 20,
 .tone-green { --tone: #0f9d6b; --tone-bg: #e2f7ee; }
 .section-title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin: 22px 0 10px; }
 @media (max-width: 600px) { .hero .hero-figure { text-align: left; } }
+
+/* Business logo (from Settings > Business) */
+.brand-logo { flex: none; border-radius: 10px; background: #fff; display: grid; place-items: center; overflow: hidden; }
+.brand-logo img { width: 100%; height: 100%; object-fit: contain; padding: 3px; }
+.sidebar-brand .brand-name { line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
+.hero-brand { display: flex; align-items: center; gap: 16px; }
+.hero-logo { width: 64px; height: 64px; flex: none; border-radius: 16px; background: #fff; display: grid; place-items: center; overflow: hidden; box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.hero-logo img { width: 100%; height: 100%; object-fit: contain; padding: 6px; }

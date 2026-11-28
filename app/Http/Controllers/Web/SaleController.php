@@ -67,10 +67,10 @@ class SaleController extends Controller
 
         return Inertia::render('Sales/Receipt', [
             'sale' => $this->detail($request, $sale),
-            'business' => $this->tenant->business()?->only('name', 'legal_name', 'address', 'phone', 'email', 'tax_number'),
+            'business' => $this->tenant->business()?->only('name', 'legal_name', 'address', 'phone', 'email', 'tax_number') + ['logo_url' => $this->tenant->business()?->logo_url],
             'width' => (string) $this->settings->get('sales.receipt_width', '80'),
             'footer' => $this->settings->get('sales.invoice_footer'),
-            'developer' => ['name' => config('pos.developer_name'), 'name2' => config('pos.developer_name2'), 'phone' => config('pos.developer_phone')],
+            'developer' => ['name' => config('pos.developer_name'), 'phone' => config('pos.developer_phone')],
         ]);
     }
 
@@ -87,6 +87,7 @@ class SaleController extends Controller
             'sale' => $detail,
             'soldAt' => $sale->sold_at?->timezone($tz)->format('Y-m-d H:i'),
             'business' => $business?->only('name', 'legal_name', 'address', 'phone', 'email', 'tax_number'),
+            'logo' => $this->logoDataUri($business?->logo_path),
             'symbol' => $currency?->symbol ?? '',
             'decimals' => (int) ($currency?->decimal_places ?? 2),
             'footer' => $this->settings->get('sales.invoice_footer'),
@@ -135,5 +136,18 @@ class SaleController extends Controller
                 'void' => $request->user()->can('sales.cancel') && $sale->status === 'completed' && $sale->returns->isEmpty(),
             ],
         ];
+    }
+
+    /** The logo embedded in the PDF (no remote fetch, so it also works offline), or null if there is none. */
+    private function logoDataUri(?string $path): ?string
+    {
+        if (! $path || ! \Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+            return null;
+        }
+        $mime = match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+            'png' => 'image/png', 'jpg', 'jpeg' => 'image/jpeg', 'webp' => 'image/webp', default => null,
+        };
+
+        return $mime ? 'data:'.$mime.';base64,'.base64_encode(\Illuminate\Support\Facades\Storage::disk('public')->get($path)) : null;
     }
 }

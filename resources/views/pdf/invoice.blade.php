@@ -26,6 +26,7 @@
 <table class="meta">
     <tr>
         <td style="width:55%">
+            @if(!empty($logo))<img src="{{ $logo }}" alt="" style="max-height:60px;max-width:180px;margin-bottom:6px"><br>@endif
             <h1>{{ $business['legal_name'] ?: $business['name'] }}</h1>
             @if(!empty($business['address']))<div>{{ $business['address'] }}</div>@endif
             @if(!empty($business['phone']))<div>{{ $business['phone'] }}</div>@endif

@@ -14,6 +14,6 @@ class ProductImportRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120']];
+        return ['file' => ['required', 'file', 'extensions:xlsx,xls,csv', 'max:5120']];
     }
 }

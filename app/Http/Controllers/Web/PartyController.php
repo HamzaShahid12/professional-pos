@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\PartyAdjustmentRequest;
 use App\Http\Requests\PartyPaymentRequest;
 use App\Http\Requests\PartyRequest;
-use App\Models\PartyPayment;
 use App\Services\Parties\LedgerService;
 use App\Services\Parties\PartyService;
 use App\Services\Parties\PaymentService;
@@ -70,10 +69,15 @@ abstract class PartyController extends Controller
         ]);
     }
 
-    public function store(PartyRequest $request): RedirectResponse
+    public function store(PartyRequest $request): RedirectResponse|JsonResponse
     {
         $this->authorize('create', $this->model());
         $party = $this->parties->create($this->type(), $request->validated());
+
+        // The POS adds a customer without leaving the till and needs the new record back, not a redirect.
+        if ($request->wantsJson()) {
+            return response()->json(['data' => $this->present($party)], 201);
+        }
 
         return redirect()->route($this->plural().'.show', $party->id)->with('success', ucfirst($this->type()).' created.');
     }

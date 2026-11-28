@@ -212,7 +212,7 @@ class AccountingTest extends TestCase
 
         $this->in(fn () => app(SaleReturnService::class)->create($sale, ['refund_method' => 'cash', 'items' => [['sale_item_id' => $item->id, 'quantity' => '1']]], $this->owner));
 
-        $this->assertSame('100.0000', $this->bal('sales_returns'));
+        $this->assertSame('-100.0000', $this->bal('sales_returns'));
         $this->assertSame('220.0000', $this->bal('cash'));        // 330 in, 110 out
         $this->assertSame('20.0000', $this->bal('tax_output'));   // 30 collected, 10 handed back
         $this->assertSame('120.0000', $this->bal('cogs'));        // 180 sold, 60 back

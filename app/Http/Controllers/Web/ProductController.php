@@ -21,7 +21,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -164,8 +163,7 @@ class ProductController extends Controller
 
     public function import(ProductImportRequest $request, ProductImportService $importer): RedirectResponse
     {
-        // Heading-row keys are lower-cased/slugified by Laravel Excel (e.g. "Purchase Price" -> purchase_price).
-        $rows = Excel::toArray(new class implements WithHeadingRow {}, $request->file('file'))[0] ?? [];
+        $rows = $this->readSpreadsheet($request->file('file')->getRealPath());
         $result = $importer->import($rows, $request->user());
 
         if ($result['errors']) {
@@ -187,6 +185,39 @@ class ProductController extends Controller
         $this->authorize('create', Product::class);
 
         return Excel::download(new ProductsTemplateExport, 'products-template.xlsx');
+    }
+
+    /**
+     * Reads the first sheet of an .xlsx/.xls/.csv file into rows keyed by the heading row
+     * ("Purchase Price" -> purchase_price). Numbers stay exact (no 8.9E+12 barcodes).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function readSpreadsheet(string $path): array
+    {
+        $sheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path)->getSheet(0);
+        $data = $sheet->toArray(null, true, false, false);
+        if (count($data) < 2) {
+            return [];
+        }
+
+        $headings = array_map(fn ($h) => trim(mb_strtolower(preg_replace('/[^A-Za-z0-9]+/', '_', trim((string) $h))), '_'), array_shift($data));
+
+        return array_map(function (array $cells) use ($headings) {
+            $row = [];
+            foreach ($headings as $i => $key) {
+                if ($key === '') {
+                    continue;
+                }
+                $v = $cells[$i] ?? null;
+                if (is_float($v) || is_int($v)) {
+                    $v = rtrim(rtrim(number_format((float) $v, 4, '.', ''), '0'), '.');
+                }
+                $row[$key] = $v;
+            }
+
+            return $row;
+        }, $data);
     }
 
     private function formOptions(): array

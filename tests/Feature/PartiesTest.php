@@ -2,10 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Business;
 use App\Models\Customer;
 use App\Models\PartyLedgerEntry;
-use App\Models\PartyPayment;
 use App\Models\Supplier;
+use App\Models\User;
 use App\Services\Parties\LedgerService;
 use App\Services\Parties\PartyService;
 use App\Services\Parties\PaymentService;
@@ -20,9 +21,9 @@ class PartiesTest extends TestCase
 {
     use CreatesTenants, RefreshDatabase;
 
-    private $business;
+    private Business $business;
 
-    private $owner;
+    private User $owner;
 
     protected function setUp(): void
     {
@@ -53,7 +54,7 @@ class PartiesTest extends TestCase
         return $this->in(fn () => app(PartyService::class)->create('supplier', array_merge(['name' => "Supplier $n"], $o)));
     }
 
-    private function assertBalanceMatchesLedger($party): void
+    private function assertBalanceMatchesLedger(Customer|Supplier $party): void
     {
         $sum = $this->in(fn () => PartyLedgerEntry::where('party_type', $party::PARTY_TYPE)->where('party_id', $party->id)->sum('amount'));
         $this->assertSame(0, bccomp((string) $sum, (string) $this->in(fn () => $party->fresh())->balance, 4));
@@ -89,7 +90,8 @@ class PartiesTest extends TestCase
 
         $this->pay('customer', $c->id, '700');
         $this->assertSame('-100.0000', $this->in(fn () => $c->fresh())->balance);
-        $this->assertSame('0.0000', $this->in(fn () => app(LedgerService::class)->creditAvailable($this->in(fn () => $c->fresh()))));
+        // With a credit limit of 0 the customer may still use the 100 they have paid in advance (limit 0 minus balance -100).
+        $this->assertSame('100.0000', $this->in(fn () => app(LedgerService::class)->creditAvailable($this->in(fn () => $c->fresh()))));
         $this->assertBalanceMatchesLedger($c);
     }
 
@@ -210,6 +212,17 @@ class PartiesTest extends TestCase
 
         $this->assertSame('100.0000', $this->in(fn () => $c->fresh())->balance);
         $this->get("/customers/{$c->id}")->assertOk();
+    }
+
+    public function test_the_pos_can_add_a_customer_and_gets_the_record_back_as_json(): void
+    {
+        $r = $this->postJson('/customers', ['name' => 'Till Customer', 'phone' => '0301', 'credit_limit' => '750'])->assertCreated();
+        $r->assertJsonPath('data.name', 'Till Customer')->assertJsonPath('data.credit_limit', '750.0000')->assertJsonPath('data.balance', '0.0000');
+        $this->assertNotNull($r->json('data.id'));
+        $this->postJson('/customers', ['name' => ''])->assertStatus(422)->assertJsonValidationErrors('name');
+
+        $storekeeper = $this->makeStaff($this->business, 'Storekeeper');
+        $this->actingAs($storekeeper)->postJson('/customers', ['name' => 'Nope'])->assertForbidden();
     }
 
     public function test_api_lists_creates_and_receives_payments(): void

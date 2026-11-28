@@ -34,6 +34,7 @@ class ReportService
         'sales_products' => ['Sales by product', 'Sales', 'Quantity, revenue, cost and margin for every product sold.', true, true],
         'sales_payments' => ['Sales by payment method', 'Sales', 'How customers paid, and how much was sold on credit.', true, true],
         'sales_cashiers' => ['Sales by cashier', 'Sales', 'Invoices and takings for each person who sold.', true, true],
+        'sales_credit' => ['Credit sales', 'Sales', 'Invoices sold on credit (not fully paid at the till), with the customer\'s balance today. Use Customer balances for the full amount owed.', true, true],
         'purchases_suppliers' => ['Purchases by supplier', 'Purchasing', 'Goods received from each supplier.', true, true],
         'stock_valuation' => ['Stock valuation', 'Inventory', 'Quantity and value on hand for each product in each warehouse, right now.', false, false],
         'stock_low' => ['Low and out of stock', 'Inventory', 'Products at or below their minimum stock level, right now.', false, false],
@@ -72,6 +73,7 @@ class ReportService
             'sales_products' => $this->salesProducts($from, $to, $branches),
             'sales_payments' => $this->salesPayments($from, $to, $branches),
             'sales_cashiers' => $this->salesCashiers($from, $to, $branches),
+            'sales_credit' => $this->salesCredit($from, $to, $branches),
             'purchases_suppliers' => $this->purchasesSuppliers($from, $to, $branches),
             'stock_valuation' => $this->stockValuation($user),
             'stock_low' => $this->stockLow($user),
@@ -251,6 +253,39 @@ class ReportService
             'rows' => $rows,
             'totals' => ['cashier' => 'Total', 'invoices' => $t['invoices'], 'net' => $this->m($t['net']), 'discount' => $this->m($t['discount']), 'total' => $this->m($t['total'])],
             'chart' => $rows ? ['type' => 'bar', 'labels' => array_column($rows, 'cashier'), 'datasets' => [['label' => 'Total', 'data' => array_map(fn ($r) => (float) $r['total'], $rows)]]] : null,
+        ];
+    }
+
+    /**
+     * Sales where part or all of the price was left on the customer's account. The "On credit" figure is what was left unpaid
+     * when the sale was made; later payments are recorded on the customer's account, not against the invoice, so the
+     * customer's balance TODAY is shown separately.
+     */
+    private function salesCredit(string $from, string $to, array $branches): array
+    {
+        $data = Sale::query()->join('customers', 'customers.id', '=', 'sales.customer_id')
+            ->where('sales.status', 'completed')->where('sales.balance_due', '>', 0)->soldBetween($from, $to)->whereIn('sales.branch_id', $branches)
+            ->orderBy('sales.sold_at')->orderBy('sales.id')
+            ->get(['sales.sold_at', 'sales.reference_no', 'sales.total', 'sales.paid_total', 'sales.balance_due', 'customers.name AS customer', 'customers.phone AS phone', 'customers.balance AS customer_balance']);
+
+        $rows = [];
+        $t = ['total' => BigDecimal::zero(), 'paid' => BigDecimal::zero(), 'credit' => BigDecimal::zero()];
+        foreach ($data as $r) {
+            $rows[] = [
+                'date' => $r->sold_at->copy()->timezone($this->tz())->format('Y-m-d'), 'invoice' => $r->reference_no, 'customer' => $r->customer, 'phone' => $r->phone,
+                'total' => $this->m($r->total), 'paid' => $this->m($r->paid_total), 'credit' => $this->m($r->balance_due), 'balance_now' => $this->m($r->customer_balance),
+            ];
+            $t['total'] = $t['total']->plus((string) $r->total);
+            $t['paid'] = $t['paid']->plus((string) $r->paid_total);
+            $t['credit'] = $t['credit']->plus((string) $r->balance_due);
+        }
+
+        return [
+            'columns' => [$this->col('date', 'Date', 'date'), $this->col('invoice', 'Invoice', 'text'), $this->col('customer', 'Customer', 'text'), $this->col('phone', 'Phone', 'text'),
+                $this->col('total', 'Invoice total', 'money'), $this->col('paid', 'Paid at sale', 'money'), $this->col('credit', 'On credit', 'money'), $this->col('balance_now', 'Customer owes now', 'money')],
+            'rows' => $rows,
+            'totals' => ['invoice' => 'Total', 'total' => $this->m($t['total']), 'paid' => $this->m($t['paid']), 'credit' => $this->m($t['credit'])],
+            'chart' => null,
         ];
     }
 

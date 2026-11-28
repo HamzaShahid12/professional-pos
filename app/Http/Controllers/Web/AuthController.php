@@ -39,6 +39,10 @@ class AuthController extends Controller
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->save();
         ActivityLog::record('auth.login', $user, [], $user->current_business_id);
+        if ($user->current_business_id) {
+            // So the sign-in page can show this business's logo next time (a year).
+            \Illuminate\Support\Facades\Cookie::queue(\App\Http\Middleware\HandleInertiaRequests::BRAND_COOKIE, (string) $user->current_business_id, 60 * 24 * 365);
+        }
 
         return redirect()->intended(route('dashboard'));
     }

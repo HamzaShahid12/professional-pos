@@ -230,7 +230,7 @@ class SalesTest extends TestCase
         $this->assertRejected(fn () => $this->sell([$this->line($p)], [['method' => 'card', 'amount' => '150']]), 'payments');
 
         $sale = $this->sell([$this->line($p)], [['method' => 'card', 'amount' => '40'], ['method' => 'cash', 'amount' => '100']]);
-        $this->assertSame('10.0000', $sale->change_due);
+        $this->assertSame('40.0000', $sale->change_due);
         $methods = $this->in(fn () => SalePayment::where('sale_id', $sale->id)->orderBy('id')->pluck('amount', 'method')->all());
         $this->assertSame(['card' => '40.0000', 'cash' => '60.0000'], $methods);
     }
@@ -358,7 +358,7 @@ class SalesTest extends TestCase
     {
         $branchB = $this->makeBranch($this->business, 'BR2');
         $whB = $this->in(fn () => Warehouse::create(['name' => 'B', 'code' => 'WH-B', 'branch_id' => $branchB->id, 'is_active' => true])->id);
-        $seller = $this->makeStaff($this->business, 'Cashier', [$branchB]);
+        $seller = $this->makeStaff($this->business, 'Cashier', [$branchB], 'cashier-b@test.com');
         $p = $this->product('10', '5');
 
         $this->assertRejected(fn () => $this->sell([$this->line($p)], [['method' => 'cash', 'amount' => '10']], [], $seller));

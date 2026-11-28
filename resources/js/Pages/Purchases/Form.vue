@@ -23,6 +23,8 @@ const form = useForm({
     receive_now: false, paid_amount: '', payment_method: 'cash', items: [],
 });
 
+const selectedCurrency = computed(() => props.currencies.find((c) => c.id === form.currency_id));
+
 function submit(receiveNow) {
     form.transform((d) => ({
         ...d, receive_now: receiveNow, paid_amount: receiveNow ? d.paid_amount || null : null,
@@ -51,7 +53,7 @@ function submit(receiveNow) {
             </div>
         </BaseCard>
         <BaseCard title="Products" style="margin-top: 16px">
-            <StockLinesEditor v-model="lines" :errors="form.errors" with-cost with-discount with-batch />
+            <StockLinesEditor v-model="lines" :errors="form.errors" :currency-code="selectedCurrency?.code ?? ''" :decimals="selectedCurrency?.decimal_places ?? 2" with-cost with-discount with-batch with-tax total-label="Purchase total" />
             <p class="hint" style="margin-bottom: 0">Costs are in the document currency and include tax when the product's tax is inclusive. Totals and tax are calculated by the server when you save. The exchange rate is fixed when the goods are received.</p>
         </BaseCard>
         <BaseCard v-if="can_receive && !editing" title="Receive now (optional)" style="margin-top: 16px">

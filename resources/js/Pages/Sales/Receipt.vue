@@ -19,6 +19,7 @@ const paid = computed(() => props.sale.payments.reduce((s, p) => s + Number(p.am
     <Head :title="`Receipt ${sale.reference_no}`" />
     <div class="receipt" :style="{ maxWidth: paper }">
         <header class="center">
+            <img v-if="business?.logo_url" :src="business.logo_url" alt="" class="logo">
             <h1>{{ business?.legal_name || business?.name }}</h1>
             <div v-if="business?.address">{{ business.address }}</div>
             <div v-if="business?.phone">Tel: {{ business.phone }}</div>
@@ -74,8 +75,8 @@ const paid = computed(() => props.sale.payments.reduce((s, p) => s + Number(p.am
         <div class="center ref">{{ sale.reference_no }}</div>
 
         <div v-if="developer?.name" class="center dev">
-            <div>Developed by {{ developer.name }} {{ developer.name2 }}</div>
-            <div v-if="developer.phone">Phone: {{ developer.phone }}</div>
+            <div>Developed by {{ developer.name }}</div>
+            <div v-if="developer.phone">{{ developer.phone }}</div>
         </div>
 
         <button class="no-print" type="button" @click="printNow">Print</button>
@@ -85,6 +86,7 @@ const paid = computed(() => props.sale.payments.reduce((s, p) => s + Number(p.am
 <style scoped>
 .receipt { margin: 0 auto; padding: 14px 12px 12px; font: 12px/1.45 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111; background: #fff; }
 .center { text-align: center; }
+.logo { display: block; margin: 0 auto 6px; max-width: 60%; max-height: 64px; object-fit: contain; }
 h1 { font-size: 19px; font-weight: 800; margin: 0 0 6px; letter-spacing: .2px; }
 .dots { border-top: 2px dotted #222; margin: 10px 0; }
 .dots.short { display: block; width: 62%; margin: 0 auto 6px; }

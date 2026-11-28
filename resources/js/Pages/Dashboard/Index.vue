@@ -29,9 +29,12 @@ const cards = computed(() => [
     <Head title="Dashboard" />
 
     <div class="hero">
+        <div class="hero-brand">
+            <span v-if="tenant?.business.logo_url" class="hero-logo"><img :src="tenant.business.logo_url" :alt="tenant.business.name"></span>
         <div>
             <h2>Welcome back<template v-if="user?.name">, {{ user.name }}</template></h2>
             <p>{{ tenant?.business.name }} · {{ today }}</p>
+        </div>
         </div>
         <div v-if="sales_today" class="hero-figure">
             <strong><MoneyDisplay :amount="sales_today.total" /></strong>

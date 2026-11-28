@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Tests\Concerns\CreatesTenants;
@@ -90,7 +91,7 @@ class AuthenticationTest extends TestCase
 
             return true;
         });
-        $this->assertTrue(\Hash::check('newpass123', $owner->fresh()->password));
+        $this->assertTrue(Hash::check('newpass123', $owner->fresh()->password));
     }
 
     public function test_unknown_email_gets_same_response_on_forgot_password(): void
@@ -105,7 +106,7 @@ class AuthenticationTest extends TestCase
         $this->actingAs($owner)->put('/profile/password', [
             'current_password' => 'password1', 'password' => 'brandnew99', 'password_confirmation' => 'brandnew99',
         ])->assertSessionHasNoErrors();
-        $this->assertTrue(\Hash::check('brandnew99', $owner->fresh()->password));
+        $this->assertTrue(Hash::check('brandnew99', $owner->fresh()->password));
     }
 
     public function test_api_login_me_and_logout(): void
